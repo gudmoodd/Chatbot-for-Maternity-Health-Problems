@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+webapp/backend/.venv/
+
+# Node / frontend
+node_modules/
+webapp/frontend/node_modules/
+webapp/frontend/dist/
+
+# Runtime state
+webapp/backend/storage/*.db
+webapp/backend/storage/*.db-*
+
+# Local secrets
+.env
+webapp/backend/.env
+
+# Large local model artifacts
+models/*.gguf
+models/*.bin
+models/*.safetensors
+
+# Temporary archives and exported artifacts
+artifacts/archives/
+
+# Large/raw crawl artifacts are reproducible and bulky.
+data/raw/
+data/pipeline_runs/

@@ -1,0 +1,162 @@
+[
+  {
+    "source_name": "yhoccongdong",
+    "source_type": "html",
+    "seed_urls": [
+      "https://yhoccongdong.com/san-phu-khoa/"
+    ],
+    "max_depth": 2,
+    "allowed_domains": ["yhoccongdong.com"],
+    "allowed_path_prefixes": [
+      "/san-phu-khoa"
+    ]
+  },
+  {
+    "source_name": "hellobacsi_mang_thai",
+    "source_type": "html",
+    "seed_urls": ["https://hellobacsi.com/mang-thai/"],
+    "max_depth": 1,
+    "allowed_domains": ["hellobacsi.com"],
+    "allowed_path_prefixes": ["/mang-thai"]
+  },
+
+  {
+    "source_name": "tudu",
+    "source_type": "html",
+    "seed_urls": [
+      "https://tudu.com.vn/vn/suc-khoe-doi-song/",
+      "https://tudu.com.vn/vn/hoi-dap/"
+    ],
+    "max_depth": 2,
+    "allowed_domains": [
+      "tudu.com.vn"
+    ],
+    "allowed_path_prefixes": [
+      "/vn/"
+    ],
+    "exclude_url_patterns": [
+      "/dang-nhap",
+      "/dat-lich-kham",
+      "/bang-gia",
+      "/gioi-thieu",
+      "/tin-tuc-su-kien",
+      "/thanh-cong-ky-thuat-moi",
+      "/nhan-vien-y-te",
+      "/dau-thau",
+      "/ngan-hang-sua-me",
+      "/hiem-muon",
+      "/roi-loan-tinh-duc"
+    ]
+  },
+  {
+    "source_name": "phusantrunguong_giai_dap_y_hoc",
+    "source_type": "html",
+    "seed_urls": [
+      "http://benhvienphusantrunguong.org.vn/news/giai-dap-y-hoc",
+      "http://benhvienphusantrunguong.org.vn/news/y-hoc-thuong-thuc"
+    ],
+    "max_depth": 2,
+    "allowed_domains": [
+      "benhvienphusantrunguong.org.vn"
+    ],
+    "allowed_path_prefixes": [
+      "/news/"
+    ],
+    "exclude_url_patterns": [
+      "/tim-tuc-su-kien",
+      "/nghien-cuu-khoa-hoc",
+      "/quy-trinh-kham-benh",
+      "/van-ban",
+      "/gioi-thieu"
+    ]
+  },
+  {
+    "source_name": "phuongchaucantho_san_khoa",
+    "source_type": "html",
+    "seed_urls": [
+      "https://phuongchau.com/phuongchaucantho/san-khoa-4"
+    ],
+    "max_depth": 2,
+    "allowed_domains": [
+      "phuongchau.com"
+    ],
+    "allowed_path_prefixes": [
+      "/phuongchaucantho/"
+    ],
+    "exclude_url_patterns": [
+      "/dat-lich-kham",
+      "/goi-dich-vu",
+      "/lich-kham-benh",
+      "/hoi-dap-bac-si",
+      "/co-hoi-nghe-nghiep",
+      "/ve-chung-toi",
+      "/thong-tin-benh-vien",
+      "/doi-ngu-chuyen-mon",
+      "/search",
+      "/en/"
+    ]
+  },
+  {
+    "source_name": "benhvienphusanhanoi_kien_thuc_y_khoa",
+    "source_type": "html",
+    "seed_urls": [
+      "https://benhvienphusanhanoi.vn/kien-thuc-y-khoa/"
+    ],
+    "max_depth": 2,
+    "allowed_domains": [
+      "benhvienphusanhanoi.vn"
+    ],
+    "allowed_path_prefixes": [
+      "/kien-thuc-y-khoa"
+    ],
+    "exclude_url_patterns": [
+      "/dang-nhap",
+      "/lien-he",
+      "/gioi-thieu",
+      "/dat-kham",
+      "/xem-ket-qua"
+    ]
+  },
+  {
+    "source_name": "huggies_mang_thai",
+    "source_type": "html",
+    "seed_urls": [
+      "https://www.huggies.com.vn/mang-thai"
+    ],
+    "max_depth": 2,
+    "allowed_domains": [
+      "huggies.com.vn"
+    ],
+    "allowed_path_prefixes": [
+      "/mang-thai"
+    ],
+    "exclude_url_patterns": [
+      "/san-pham",
+      "/coupons",
+      "/khuyen-mai",
+      "/search"
+    ]
+  },
+  {
+    "source_name": "marrybaby_mang_thai",
+    "source_type": "html",
+    "seed_urls": [
+      "https://www.marrybaby.vn/mang-thai/"
+    ],
+    "max_depth": 2,
+    "allowed_domains": [
+      "marrybaby.vn"
+    ],
+    "allowed_path_prefixes": [
+      "/mang-thai"
+    ],
+    "exclude_url_patterns": [
+      "/community",
+      "/health-tools",
+      "/categories",
+      "/author/",
+      "/expert/",
+      "/search"
+    ]
+  }
+]

@@ -1,0 +1,55 @@
+┌─────────────────────────────────────────────────────────────────────────────────────┐
+│                              GIAI ĐOẠN 1: DỮ LIỆU                                   │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                      │
+│   Crawler ──▶ preprocess_rag.py ──▶ rag_chunks.jsonl ──▶ index_qdrant.py            │
+│   (thu thập)     (làm sạch, chunk)    (dữ liệu sạch)       (tạo embedding)           │
+│                                                                                      │
+│                                                           │                          │
+│                                                           ▼                          │
+│                                                    Qdrant Vector DB                  │
+│                                                    (production retrieval)            │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────────┐
+│                              GIAI ĐOẠN 2: ĐÁNH GIÁ                                    │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                      │
+│   queries.txt ──▶ build_retrieval_eval_bulk.py ──▶ retrieval_eval_auto.jsonl        │
+│   (200+ câu hỏi)      (tự động gán nhãn)               (query → expected URLs)       │
+│                                                                                      │
+│                          │                                                           │
+│                          ▼                                                           │
+│                   eval_retrieval.py                                                 │
+│                   (Recall@K, MRR)                                                    │
+│                                                                                      │
+│                          │                                                           │
+│                          ▼                                                           │
+│                   retrieval_eval_benchmark.jsonl                                     │
+│                   (benchmark chính thức)                                             │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────────┐
+│                              GIAI ĐOẠN 3: QA & FINE-TUNING                            │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                      │
+│   retrieval_eval + chunks ──▶ rebuild_seed_clean.py ──▶ qa_pairs_seed.jsonl         │
+│                                  (sinh QA từ retrieval)      (500-1000 cặp)          │
+│                                                                                      │
+│                                          │                                            │
+│                                          ▼                                            │
+│                              deduplicate_normalize_approve.py                        │
+│                              (lọc, khử trùng, phê duyệt)                             │
+│                                          │                                            │
+│                                          ▼                                            │
+│                              qa_pairs_cleaned.jsonl                                   │
+│                              (~600 cặp approved)                                      │
+│                                          │                                            │
+│                                          ▼                                            │
+│                              fine-tune.ipynb                                          │
+│                              (QLoRA / 2×T4 / 1200 steps)                             │
+│                                          │                                            │
+│                                          ▼                                            │
+│                              llama2_vi_qa_qlora_adapter/                              │
+│                              (~35MB – LoRA weights)                                   │
+└─────────────────────────────────────────────────────────────────────────────────────┘

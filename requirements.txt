@@ -1,0 +1,15 @@
+beautifulsoup4
+ftfy
+python-dotenv
+requests
+tqdm
+trafilatura
+qdrant-client
+sentence-transformers
+python-dotenv
+tqdm
+numpy
+torch
+transformers
+accelerate
+bitsandbytes

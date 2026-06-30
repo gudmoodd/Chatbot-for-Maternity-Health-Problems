@@ -1,0 +1,682 @@
+\documentclass[a4paper,12pt]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{float}
+
+\geometry{a4paper,left=3.0cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setstretch{1.5}
+
+\begin{document}
+\fontsize{12.5}{18.75}\selectfont
+
+% -----------------------------------------------------------------------------
+
+\thispagestyle{empty}
+\begin{center}
+    \vspace*{1.5cm}
+    {\large VIETNAM NATIONAL UNIVERSITY OF HOCHIMINH CITY}\\
+    {\large THE INTERNATIONAL UNIVERSITY}\\
+    {\large SCHOOL OF COMPUTER SCIENCE AND ENGINEERING}\\[1.5cm]
+
+    \includegraphics[width=0.22\textwidth]{IUlogo.png}\\[1.5cm]
+
+    {\large DEVELOPMENT OF AN AI-POWERED CHATBOX FOR COMMON HEALTH PROBLEM IN MATERNITY}\\[0.7cm]
+
+    {\large\ By}\\
+    Nguyen Quoc Dat\\[2.5cm]
+
+    \begin{minipage}{0.9\textwidth}
+    \begin{center}
+    A thesis submitted to the School of Computer Science and Engineering\\
+    in partial fulfillment of the requirements for the degree of\\
+    Bachelor of Information Technology
+    \end{center}
+    \end{minipage}
+    \vfill
+
+    Ho Chi Minh City, Vietnam\\
+    2026
+\end{center}
+
+\newpage
+\pagenumbering{arabic}
+\begin{center}
+    \vspace*{1.5cm} 
+    {\large \textbf{DEVELOPMENT OF AN AI-POWERED CHATBOX FOR COMMON HEALTH PROBLEM IN MATERNITY}}
+\end{center}
+
+\vspace*{2cm}
+
+\begin{flushright}
+\begin{spacing}{1}
+    \begin{minipage}[t]{0.52\textwidth}
+        APPROVED BY: Advisor\\[1.5cm]
+        
+        \rule{\textwidth}{0.5pt}\\
+        Dr. Ho Long Van\\[1.6cm]
+
+        APPROVED BY: Committee\\[1.5cm]
+        
+        \rule{\textwidth}{0.5pt}\\
+        \textit{Committee Member}\\[1.2cm]
+        
+        \rule{\textwidth}{0.5pt}\\
+        \textit{(Commitee Member)}\\[1.2cm]
+
+        \rule{\textwidth}{0.5pt}\\
+        \textit{(Commitee Member)}
+    \end{minipage}
+\end{spacing}
+\end{flushright}
+
+\clearpage
+% -----------------------------------------------------------------------------
+
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+I have been supported by many people throughout the Thesis development, and these supportings play a significant role in my project.
+
+First, I am deeply thankful to my advisor - Dr.Ho Long Van for the dedicated guidance, careful feedback, and patience throughout the project. He is the one who help me in choosing a topics and development scope. With his guidance, I am able to have a right direction and knowledge in researching and implement whole system 
+
+I also want to show my appreciation to the faculty of Information and Technology as well as International University for providing academic environment to complete the thesis. This environment create a principles which I follow throughout the whole process.
+
+The open-sources comunity also contribute to the project greatly. Various public tools and libraries have been applied, including Python, FastAPI \cite{ramirez2024fastapi}, Qdrant \cite{qdrant2024}, SentenceTransformers \cite{reimers2019sentence}, Transformers \cite{wolf2020transformers}, PEFT, Torch \cite{paszke2019pytorch}, and several packages responsible for crawling, cleaning, and evaluation the work. These contribution is the keystones to help the development process more easier.
+
+Last but not least, the supporting from family and friends is the great encourage to me. Not only the technical but also the moral support that help me complete my thesis.
+
+Finally, I would like to acknowledge the users and reviewers who indirectly improve the project by asking questions, show me the  weaknesses, and motivating improvements. Their feedback made the system more reality rather than just a researching project.
+
+\tableofcontents
+\listoftables
+
+\clearpage
+
+% -----------------------------------------------------------------------------
+% Chapter 1: Introduction
+% -----------------------------------------------------------------------------
+\chapter{Introduction}
+
+\section{Background}
+
+Maternal health is one of the most important areas in preventive healthcare because pregnancy, childbirth, and the postpartum period involve rapid physiological changes and potentially serious risks for both mother and child. Many common questions in this domain are not trivial. They may involve warning signs, medication safety, nutrition, routine monitoring, abnormal symptoms, and the timing of medical visits. A small delay or a poorly informed decision can have consequences that are far more serious than in ordinary consumer-facing question answering systems. Therefore, compared to a general-purpose chatbot, any helper for maternal health needs to be created with a greater focus on safety, traceability, and evidence foundation.
+
+In reality, user especially in medical fields need direct suggestion instead of go searching, and some positions is not convinent for them to use existing tools. Resources now placed across the internet in hospital pages, article and book are legit but hard for specified fetch. Some sources are reliable but difficult to browse quickly; others are readable but not always precise. This creates a gap between the information that user need and the way that information is can be gain.The system that can retrieval relevant resources and generate concise answer based on evidence can solve current problem.
+
+Nowadays, the trend of natural language processing made such system more accessible. Large language models can produce fluent language based on given instructions, while retrieval-augmented generation \cite{lewis2020retrieval} supporting validate the information. Without retrieval, LLM can provide formatted answer but not legit. In maternity health domain, fluency and formality is not the keywords. The system must know to give alert when information is not valid, when to give evidence and when to suggest direct treatment.
+
+This thesis is built based on that principles. The project is a combination of Vietnamese maternal-health data pipeline, a RAG corpus, an evaluation notebook, and a web application that able to serves practically. The goal is not to built a simple chatbox but to create a reliable assistant that can help pregnancy patients.
+
+\section{Problem Statement}
+
+Simply, the core problem is around input-output processing. The input can be a maternal-related question in Vietnamese. The output is a coherent Vietnamese answer that is medically ensured, and be validated by retrieval systems that can solve patient's concern.
+
+In pratical terms, the system received a user query included symptom description, a pregnancy concern, a postpartum problem, or questions about nutritions, then transform the query into a responses that is both linguistically fluent and practically useful. The answer should not merely repeat the question, and it should explain the keywords, warning on important signs to give a exact guidance for user.
+
+Current chatbot approaches is not qualified at one of several points: generation system may fluent but hallucinates information, keywords searching can work well with exact words but fails in paraphrase or variant version, traditional FAQ system answer correctly but to rigid and incomplete, medical requires strong architecture that can combine retrieval, searching and generating coherently.
+
+Language setting is the practical limitation. Vietnamese maternal-health questions are often contain short forms, omitted accents, lack of punctuation and local expression that not map formal medical information. Model trained with English or general web text may struggled handling input, that makes domain and language aspect extremely significant\cite{vietnamese_rag_2024}.
+
+In this project, data preparation is the struggled problem. Reliable question answering depends on a corpus that is sufficiently clean, sufficiently relevant, and sufficiently diverse. The raw data collected from the web must be normalized, filtered, chunked, and deduplicated before it can be indexed. If the data pipeline is poor, the retriever will bring back noisy passages and the generator will inherit those weaknesses.
+
+\section{Scope and Objectives}
+
+\subsection{Scope}
+
+This thesis focuses on a Vietnamese maternal-health assistant built on a retrieval-augmented generation pipeline. The project includes data crawling, text preprocessing, chunk construction, vector indexing, retrieval benchmarking, QA dataset creation, and a web application for interactive use. In the updated implementation, the final language-model path is designed around local execution: the web application calls a locally served Unsloth-based Qwen2.5 7B model through an API-compatible endpoint, while mock and fallback modes remain available for testing.
+
+The corpus used in the project is domain-specific and centered on maternity, pregnancy, childbirth, postpartum care, and related maternal concerns. It is not considered as a medical knowledge base, and it is not designed to solve all problems in healthcare. There for, the approach is not to replace clinical diagnosis but to enhance information access, triage-style guidance, and safe evidence-based responses.
+
+To the limit of the project, features that have been implemented is all of the project. Up to now, all features that we have is crawling and preprocessing pipeline, the Qdrant-based retrieval layer, the benchmark construction workflow, the QA dataset preparation pipeline, and the FastAPI-based user-facing web app. All hypothetical modules is just for the future works.
+
+\subsection{Objectives}
+
+The web pages collected from crawling are not ready to use immediately. Before they can support retrieval, they need to be cleaned, filtered, and divided into smaller passages that still make sense on their own. Important metadata is retained during the process, the stage then use scripts removes repeated blocks, noisy page elements, and low-value content but still keeping medical information for searching and generating answer.
+
+The second objective is implement a retrieval system for Vietnamese data. Since users may ask questions differently from the source text content, the solution is combining sematic search, using keywords and hybrid ranking method together. To evaluate the system, Recall@K and MRR@K are common metrics that can be used, because these metrics can show frequency that relevant result found and ranked on top.
+
+Another objective is creating a qualified QA dataset and use it for fine-tune a model. Instead of creating answers separately from the evidence, the dataset is built from the cleaned corpus and the retrieval benchmark. In this way, the question-answer pairs remain connected to supporting passages and citations.
+
+Finally, the system is made accessible through a working web application. Users can log in, create or review conversations, ask questions, and receive responses from the backend model. Therefore, the report covers not only the data and model pipeline, but also the main user-facing features implemented in the application.
+
+\section{Assumptions and Solution}
+
+Various assumption have been applied in the project. First, the maternal-health corpus is assumed to contain useful information even if the pages are not perfectly standardized. Second, the user is assumed to ask questions in Vietnamese, often with informal structure and incomplete punctuation. Third, the assistant is assumed to perform better when a retrieval layer narrows the evidence space before generation. Fourth, the system is assumed to benefit from conservative behavior whenever evidence is weak or answers are low quality.
+
+The proposed solution follows a retrieval-first architecture. Raw web data is crawled and cleaned, then split into chunks and embedded into a Qdrant vector collection. Queries are evaluated through a benchmark built from the same corpus. The benchmark is used to measure retrieval quality and to derive QA seed data. The web application then combines session handling, conversation history, and answer generation, with safety-oriented fallback behavior when the output quality is low.
+
+The solution is a pipeline system where output of stages effect next stages: preprocessing produces data for retrieval, retrieval prepare QA dataset, and QA construction used for fine-tune model. Therefore, Thesis is setup and run around data instead of a single model.
+
+\section{Thesis Structure}
+
+To give you a clear roadmap of the project, I have organized this thesis into six core chapters.
+
+Chapter 1 provide a clear look about how the project scaffold, this chap show reason why maternity-health is chosem, as well as boundaries of the project. Moreover it explain the difficulty and principles that i want to follow throughout developing.
+
+From there, Chapter 2 go deeper to the researching phase. The content is core technology used in the thesis especially in mechanism of LLM, Retrieval System and Data Processing. Chapter show researched results and key knowledge for develop a chatbox.
+
+Chapter 3 is to detail the methodology. This chapter define the foundational concepts and outline the entire process architecture, illustrating exactly how to combine raw data preprocessing, data embedding, document retrieval, and final output generation into a continuous workflow.
+
+Then the completed implementation of system will be shown Chapter 4. This chapter give a look about tech stack, how to each processes is set up, the UI development and how to overcome the hardware limitation.
+
+Chapter 5 is the evaluation stage. It follows the model-quality evaluation notebook and reports the final 125-sample comparison between the base Qwen2.5 7B model and the maternity LoRA adapter, including ROUGE, BLEU, token-overlap, latency, win/loss results, and limitations.
+
+Finally, Chapter 6 is a summary for the whole thesis, show out the takeaway keys, and new idea to improve the project in the future.
+
+% -----------------------------------------------------------------------------
+% Chapter 2: Related Work
+% -----------------------------------------------------------------------------
+\chapter{Related Work}
+
+\section{Challenges and Current Solutions}
+
+Developing an assistant for maternal health is difficult because it need balance in finding accurate medical information, generating natural language, and ensuring user safety. Current tools often fail to meet all requirements. Standard search engines can offer various document, but user may not have time to fetch for guidance in emergency cases. Hospital websites have reliable facts, but it cannot provide conservation services. On the other hand, general AI chatbots are convenient but sometime entrusted, not clarified and less persuaded.
+
+The most challenging is that fluent and formal answers is not enough for medical purpose. A qualified answer must be relevant, medical-ensured and used real information. Especially if pregnant users ask about warning signs, health risks, or complications. it could be dangerous if AI give users an answer that not actually correct. In these cases, the system should confess the limited knowledge and suggest using doctor advise.
+
+RAG is the common solution for this state\cite{lewis2020retrieval}. In this way, the system needs to read some outside documents first, and then it can give an answer. This is good because it makes the model less likely to make up things, or 'hallucinate'. In this RAG setup, the part that searches for documents is very key, just like the language model part. In the updated project, retrieval is not only dense search: the backend combines dense retrieval, BM25 lexical matching, and a BGE cross-encoder reranker before the final evidence is sent to the generator. This is different from how it was done before, where the model only used its own brain, or memory, to answer everything
+
+Using this for Vietnamese maternal health is a bit hard. System have to due with Vietnamese input, and it must have ability to read and understand specified words from medical article. Vietnamese is complicated and special domain require highest accuracy so the the data is not just copy and clean as other English-based system. To complete this work, I focus on help the system adapt with the languagge and learn specified key word in this field \cite{vietnamese_rag_2024}.
+
+\section{Reliability and Existing Evaluation Practices}
+
+For chatbox in special domain like medical question-answering tool, relevant answer is not a final goal. Ensuring that the system's responses are confirmed by actual evidence, contain user needed facts, and strictly avoid unverified claims is required. Since the pipeline revolves around retrieval, metrics like Recall@K and MRR@K were implemented to measure the accuracy. These provide a reality check on whether the system can retrieve the correct supporting documents before the language model initiates text generation.
+
+Evaluation strategy follow this principles. The primary priority is verifying the accuracy of the retrieved evidence. If the retrieval step fails, the generated answer remains unreliable even the abilities of model. This methodological necessity requires building and analyzing the retrieval benchmark presented in this report.
+
+Other existing tools typically follow one of three strategies: pure dense vector embeddings, traditional sparse keyword matching, or a hybrid ranking system. For the current dataset, a hybrid approach proved most effective. Users often phrase questions in casual language, while the underlying corpus utilizes formal clinical terminology; thus, a search engine capable of handling both styles is required.
+
+Finally, healthcare data necessitates that reliability be defined by safe uncertainty management. An AI assistant should not attempt to generate answers when information is missing, it should be designed to recognize when retrieved evidence is weak or when queries involve high-risk medical symptoms. Under such conditions, generation is halted to advise medical consultation. Safety-first philosophy is reflected in the structure of the training data and the fallback logic implemented within the web application.
+
+\section{Core Theory of Transformer-Based Language Models}
+
+ The foundation of the project is the transformer architectures \cite{vaswani2017attention}. Due to transformer architecture, the model will use the self-attention mechanism to compare tokens across the full context window then use it to build context-aware map. This capability play significant role in sequence modeling since natural language is built by long-range relation rather than local dependencies.
+
+In a technical view, self-attention have three vector query, key , value mapped together. Most relevant sequence for each positions determine using attention weight then model can able to perform task like text generation, summarization and following instruction.
+
+Large language models build on the transformer architecture by using much larger amounts of parameters, training data, and computing power. Because of this scale, they can learn complex language patterns and can be adapted to specific tasks through methods such as instruction tuning or parameter-efficient fine-tuning.\cite{hu2022lora}. However, making a model larger does not automatically solve the problem of grounding. If the model is not connected to reliable external evidence, it can still generate answers that sound convincing but are actually incorrect.
+
+This is why the project does not depend only on the generator. Instead, the generator is connected to a retrieval layer, so the model can use relevant evidence before producing an answer. In this project, the model's role is just a part of a larger evidence-based system, not the whole solution.
+
+For that reason, the theory of transformers is still important.But know how it work alone is not enough, you needs to how it contribute to the pipeline architecture that also includes retrieval, data processing, and data governance.
+
+When the extra evidence is inside the prompt, the self-attention layers can compare the user's question with the medical facts token by token. This shows how the complex Transformer theory actually solves a practical problem: stopping the AI from inventing fake healthcare advice. The text generator has to look at the real context before writing anything. As a result, the final Vietnamese sentences sound natural but strictly follow reliable medical proof.
+
+\section{Retrieval-Augmented Generation}
+
+Retrieval-augmented generation-RAG, is basically a way to connect a search tool to a language model. This setup helps the system build answers by using both the information the model already knows and actual documents from a database \cite{lewis2020retrieval}. In this setup, the system first turns what the user asks into a format that can be searched and search in database using rag, then relevant information is given back to LLM. This setting allow chatbox to have a "documents" to read instead of using only learned knowledge. Moreover, new knowledge can also be added to database as new document for LLM model, so no need to retrain the model.
+
+RAG provide the information instead of making the LLM try to remember every single rule about pregnancy, the cleaned Vietnamese data was stored in a Qdrant vector database and system can look to this for information. This way of building the system has two main benefits: the model is forced to read the medical evidence before it gives an answer and the backend part is much easier to maintain over time.
+
+RAG is to display the real source origin. Users looking for pregnancy advice usually will not trust a random AI text from AI, providing them a evidence will increase safe feeling. Because the system pulls real documents before writing so the chat screen can show exactly where the information comes from. Besides helping the users, this setup also help inspected output and debug. If a generated answer is wrong, the background logs will show what happen, so it becomes easy to spot: either the search tool missed the right document, or the language model just decided to ignore the retrieved text.
+
+Of course, launching RAG is not easy because the search tool can give back information that is not very relevant and make the model confused. Another problem is context window size, so medical facts can be cut off. Data quality is also a major issue. In the updated implementation, these issues are handled not only by adjusting chunk size, but also by adding hybrid retrieval and a BGE reranking stage. The retriever first collects candidates, and then the cross-encoder reranker directly scores query--chunk pairs before the final context is selected.
+
+\section{Dense Retrieval, Lexical Retrieval, and Hybrid Retrieval}
+
+Dense retrieval works by turning the user's text and the database chunks into number vectors \cite{reimers2019sentence}.  In real applications, Vietnamese mothers often use everyday slang or informal words to describe how they feel, but the medical documents in the database are written using strict clinical terms.This step will be useful because it does not just look for exact letters. Vector embeddings fix this problem directly. They connect the user's true intent to the medical text even if the vocabulary does not match at all.
+
+On the other hand, lexical search like BM25 \cite{robertson2009probabilistic} does not care about the deep meaning, It look for exact keyword when searching. This method is basic but very practical When a user types a specific medication name or a very rare pregnancy symptom, the AI can go find exact words instead of guessing word. BM25 acts as a hard filter for these specific medical terms, if the search returns bad results, checking the BM25 logs makes debugging much easier because the exact matching words are clearly visible.
+
+Relying on just one search method for a RAG chatbot is too risky. User inputs are completely unpredictable.Vector searching will missed important drug names, keyword search is fail for searching synonyms.To solve this exact issue, hybrid retrieval was set as the default engine. The dense vector part handles the messy, informal chat, while BM25 makes sure the critical medical keywords are never dropped.
+
+\section{Vector Databases and Sentence Embeddings}
+
+Vector database is chosen due to high-dimensional embedding vectors storing and practical search similarity. In this thesis, Qdrant is selected because it supports the main functions needed by the retrieval pipeline: vector similarity search, payload storage, and metadata indexing \cite{qdrant2024}. These features matter beyond retrieval can speed alone. During implementation, payloads and metadata make it possible to inspect which chunk was returned, where it came from, and whether the retrieved evidence is actually appropriate for the user’s question, these feature make it more easier to debug, evaluate and trace.
+
+Sentence embeddings provide the representation layer for this retrieval process. Instead of treating a text chunk only as a sequence of words, an embedding model converts it into a dense vector that reflects its semantic content. In this project, \texttt{BAAI/bge-m3} is used as the embedding model for retrieval indexing \cite{chen2024bgem3}. After the web corpus is cleaned and segmented, each chunk is embedded and stored in Qdrant, so that chunks with similar meanings can be located through nearest-neighbor search. In this project, the retrieval stage will effected by preprocessing: if the data for retrieval process is not qualified, the RAG system will not functionally effective.
+
+Sentence embeddings and vector databases are very common for systems that use retrieval, but the actual implementation proves that just having the database and the model is not enough. The quality of the retrieval phase depends a lot on how clean the text data is before the system starts indexing. If the corpus has duplicate pages, useless website boilerplate, tiny text fragments, or Vietnamese words that are not normalized well, the embedding space will not work effectively. Because of this issue, the project does not look at preprocessing, chunking, embedding, and indexing as separate technical steps. Instead, all of these parts must be connected together like a single pipeline to make the system work.
+
+\section{BM25 and Score Normalization}
+
+BM25 \cite{robertson2009probabilistic} handles the exact keyword matching in this project. Finding specific illness names or drug brands is where this algorithm actually shines. Beyond just accuracy, there is a practical reason for keeping it in the pipeline: it is incredibly straightforward to debug. When a completely wrong medical page pops up during testing, checking the matched words in the logs usually points out the exact error right away. 
+
+Relying strictly on those exact words is dangerous, though. Users type unpredictably, meaning dense embeddings must run at the same time to catch the underlying context. However, merging these two different searches creates an immediate mathematical roadblock. The dense vector scores and the BM25 formula output numbers on entirely different scales, meaning they cannot just be added together blindly.
+
+Without proper scaling, the search ranking completely breaks down. Because BM25 naturally spits out much larger numbers, a text chunk could easily jump to the top spot just by repeating a keyword, even if its actual medical meaning is irrelevant. Applying a standard min-max normalization to both sets of numbers was the necessary fix. By forcing all scores into the exact same range, the weight parameter can finally balance the vector and keyword engines without one randomly hijacking the final results.
+
+\section{BGE Cross-Encoder Reranking}
+
+The updated project adds a reranking stage after the first retrieval pass. Dense search and BM25 are used to collect candidate chunks, but those scores are still indirect signals. The BGE reranker, implemented with \texttt{sentence-transformers} \texttt{CrossEncoder} and the model \texttt{BAAI/bge-reranker-v2-m3}, compares each user query directly with each candidate chunk. This makes the final ranking more suitable for a medical QA setting, because the reranker can demote chunks that look similar only because of keywords but do not actually answer the question.
+
+In the web application configuration, reranking is enabled through \texttt{RAG\_USE\_RERANK=true}. The backend retrieves candidates from dense search and BM25, limits the reranking stage to the configured candidate pool, and then applies document diversity before building the final RAG context. The same BGE reranker family is also used in the guard layer as a grounding checker, where generated answers and individual claims are compared against the retrieved evidence before the answer is returned to the user.
+
+\section{Parameter-Efficient Fine-Tuning}
+
+Fully fine-tuning a 7B-parameter language model demands massive computational resources. To bypass these strict hardware limits, we utilize parameter-efficient fine-tuning techniques, specifically LoRA \cite{hu2022lora} and QLoRA \cite{dettmers2023qlora}. Rather than updating all parameters in the base model, these methods train only a smaller set of adaptation weights. Applying LoRA makes experimentation more practical, especially when the available hardware is limited.
+
+This project uses the idea of low-rank adaptation in the downstream generation workflow. his choice fits the project because the assistant is designed for a specific domain, while the base language model remain general-purpose. Fine-tuning all model weight would create unnecessary cost for a focused task such as maternal-health answer generation. A smaller adapter is more suitable because it can guide the model toward the target domain while keeping the original base model reusable.
+
+Related work also suggests that low-memory training methods are useful when the dataset is moderate in size and the task scope is narrow. Low-cost method matches the situation of the current thesis that is not to build a new foundation model from the beginning, but to adapt an existing model so it can respond more appropriately within a specific maternal-health domain and within the limits of available resources.
+
+
+
+\section{Evaluation Metrics}
+
+Evaluation is important because the assistant is a medical-information support tool, not only a generic chatbot. In the final model-quality notebook, the evaluation focuses on the part that directly measures the effect of LoRA adaptation: generated answers from the base \texttt{Qwen2.5-7B-Instruct} model are compared with generated answers from the same base model plus the trained maternity LoRA adapter.
+
+The test set is the prepared 125-sample validation dataset. Each sample contains a user question and a reference answer in Vietnamese. The notebook generates one answer per sample for each model configuration, then compares the generated answer with the reference answer using automatic lexical metrics. The reported metrics include ROUGE-1, ROUGE-2, and ROUGE-L precision, recall, and F1; BLEU; token overlap precision, recall, and F1; answer length; number of generated tokens; and average generation time.
+
+This evaluation intentionally does not claim to be a clinical validation. ROUGE and BLEU measure text overlap rather than medical truth. However, they are useful for comparing whether the fine-tuned model follows the reference answer style and content more closely than the base model. Because the same questions, prompts, and decoding settings are used for both configurations, the comparison gives a practical estimate of the LoRA adapter's contribution.
+
+\chapter{Methodology}
+
+\section{Preliminaries}
+
+This section overviews the main notation and concepts used in the methodology chapter. In the following discussion, $q$ refers to a user query, $c_i$ refers to an individual text chunk, and $d_j$ refers to a source document. Before retrieval, each query is converted into a vector representation so it can be compared with the indexed corpus. Each chunk is stored together with metadata such as its source document and original URL, so that retrieved evidence can be traced back after the system produces an answer.
+
+Within the retrieval pipeline, the goal is to identify chunks that can actually support the user’s query. This is not only find text contain same words, useful chunk may be relevant because it is semantically close to the query, because it contains important lexical matches, or because it provides enough context for the generator to form a grounded response. For that reason, this thesis treats retrieval as an evidence selection step, rather than as a basic search mechanism.
+
+The overall pipeline is included several conceptual layers: raw data crawling, preprocessing, vector indexing, hybrid retrieval, BGE reranking, answer generation, and safety checking. These layers are not independent, if preprocessing leaves too much noise in the corpus, the indexed vectors become less reliable, if the index is weak, retrieval quality drops, if reranking selects weak evidence, the generated answer can still become useless. This relationship is the reason the methodology is presented as a staged framework, where each step prepares the conditions for the next, instead of as one single model that handles everything by itself.
+
+\section{Framework}
+
+\subsection{Caching and Persistent Intermediate Artifacts}
+
+The project does not use a heavy application-level caching system in the usual production sense, it relies on persistent intermediate artifacts, which serve as a practical form of stage-level caching during development. After each pipeline stage, the output is saved as a JSONL file and reused in later steps such as indexing, benchmarking, and QA dataset. This setting help separate parts of pipeline and allow inspecting when somethings goes wrong.
+
+For example, after preprocessing, the cleaned document corpus and the chunk-level corpus are stored as separate files. The retrieval benchmark is also saved, so evaluation can be rerun without recreating the labels from the beginning. The same idea is used for the QA seed data and the cleaned QA dataset, which are kept as explicit files rather than temporary outputs. In practice, these files act like checkpoints that make the research workflow easier to pause, inspect, and repeat.
+
+This design is effective since the thesis was developed iteratively rather than in one turn. For example, if a preprocessing rule is updated, only the affected earlier stages need to be regenerated, if the retrieval fusion weight is adjusted, the benchmark can be reuse without crawling and cleaning the web corpus again, if the answer generator is changed, the cleaned QA dataset can still be reused. For this reason,reproducibility, debugging, and controlled experimentation is the main focus of this framework.
+
+\subsection{Preprocessing}
+
+The preprocessing step changes raw web pages into clean text data for the retrieval task. The system uses a crawler module to collect webpages and a preprocessing module to clean the extracted text. To collect text and metadata, the crawler uses tools like Trafilatura \cite{barbaresi2021trafilatura} and Beautiful Soup \cite{richardson2024beautifulsoup}. After getting the web pages, the cleaning code removes useless noise, cuts the documents into smaller text chunks, and deletes duplicate information.
+
+Putting raw web pages directly into the search index is usually a bad idea. Raw medical webpages are full of noise data as navigation menus, broken HTML tags, and random forum replies. Feeding this uncleaned text directly into an embedding model will completely ruin the search accuracy. A strict preprocessing script had to be built to handle this exact mess. The code uses \texttt{ftfy} \cite{speer2019ftfy} to fix broken Vietnamese text encoding, strips out the UI templates, and deletes any duplicate pages before doing the sentence splits.
+
+Running this script dropped a massive amount of files. In the updated project, the crawl folder contains 2,044 raw text files. The first preprocessing output produced 3,280 intermediate chunks from 824 unique source URLs. However, the local web application does not ingest all intermediate chunks directly. It uses a stricter final RAG corpus, which contains 2,077 cleaned chunks from 590 unique source URLs, corresponding to 583 raw source text files. Even though this final dataset is smaller than the intermediate corpus, throwing away noisy, duplicated, and weak passages was necessary to build a reliable vector index for local retrieval.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{data_preprocess.jpg}
+    \caption{Preprocessing workflow for converting crawled webpages into cleaned RAG chunks}
+    \label{fig:data_preprocess}
+\end{figure}
+
+Figure~\ref{fig:data_preprocess} explains the role of Section 3.2.2 in the whole system. The crawled pages are not sent directly to the model or to Qdrant. They first pass through text extraction, Vietnamese encoding repair, boilerplate filtering, duplicate removal, maternity-domain filtering, and chunking. The output of this stage is the cleaned chunk corpus used later for vector indexing, retrieval benchmarking, and QA data construction. This is why preprocessing is treated as a core methodology step rather than only a minor data-cleaning task: if irrelevant, private, duplicated, or advertisement-like content remains in the chunks, the RAG system will retrieve weaker evidence and the generated answer can become less reliable.
+
+\subsection{Vector Embedding}
+
+Vector embedding turn text into a dense number format. In this project, the \texttt{BAAI/bge-m3} sentence embedding model is used to map every chunk into a vector space \cite{chen2024bgem3}. Inside vector database, similarity measured by the real meaning of the word not by counting.
+
+Regular people just do not type like doctors. A pregnant user will usually ask questions using everyday Vietnamese slang, while the database is full of strict clinical vocabulary. Search engine using only exact words will fail, but dense embeddings bypass this massive headache. They map out the actual meaning behind the sentence, so the system still finds the right medical file even when the user's words look nothing like the official document.
+
+Embedding quality hinges entirely on how clean the input text is. If a chunk is packed with noise, the vector ends up representing garbage instead of the actual medical topic. Chunk size is the other main headache. Long chunks often blur the main idea, while tiny ones lack the context needed for a good search match. Balancing these trade-offs was essential. The chunking script had to be tuned carefully so that every piece of text stays focused on one clear meaning without losing the necessary medical context.
+
+\subsection{Main Processing Workflow}
+
+There are five main steps in the Processing workflow:
+
+\begin{enumerate}
+    \item \textbf{Raw Data Collection}: collect data by crawling web pages
+    \item \textbf{Text Normalization}: create clean dataset by remove the noise and unused information
+    \item \textbf{Text Chunking}: clean document move to chunks with suitable length.
+    \item \textbf{Vector Indexing}: turn chunks to vector embedding and index to Qdrant.
+    \item \textbf{Retrieval Testing}: Run dense, lexical, hybrid, and optional BGE reranked retrieval methods and measure performance. 
+\end{enumerate}
+
+More than just a simple list of tasks, this workflow acts as the main base for building and checking the whole system. Every step is a real design choice that is tested using actual project results, not just theories. For example, the preprocessing quality is checked by looking at dataset numbers and reading the chunks manually. Then, the search performance is measured using Recall@K and MRR@K scores. After that, the text generation. The chunk corpus is used not only for Qdrant indexing, but also for retrieval benchmark construction and QA seed generation. The benchmark then supports both retrieval evaluation and the creation of citation-grounded QA data. Finally, the cleaned QA dataset is used for model benchmarking. This reuse made the implementation easier to control, because changes in one stage could be traced through the later stages instead of creating disconnected versions of the data.
+
+\section{System Architecture}
+
+Four main parts included the web interface, the application controller, the retrieval and generation engine, and the data storage layer are the foundation of project. When a user asks a question through the web interface, the request is first handled by the controller, the controller go to the current session, saves the conversation record, and then brings the query to the answer engine. Depending on how the system is configured, the engine can use retrieved evidence, local model generation, or fallback behavior when the available context is not strong enough.
+
+The backend handled by FastAPI \cite{ramirez2024fastapi}, which connect the interface and the system logic. During run-time, SQLite stores user sessions and chat history, while the cleaned corpus and retrieval index are maintained separately as structured artifacts. The search engine connects to a local Qdrant instance, the BGE reranker reorders candidate chunks, and the generation layer calls the locally served Qwen2.5 model through a llama-server style OpenAI-compatible endpoint. Breaking the system into separate parts makes it very easy to test different settings so the whole application code does not need a big change when testing something new.
+
+The reasons for that design is that the project contains many different tasks, and they almost never need to run at the same time. For example, the web crawler and the cleaning scripts run completely on their own, separate from the live web app. Also, the code for checking the retrieval scores is kept away from the interactive chat screen. This kind of separation makes coding much simpler. It also stops the system from wasting memory during the testing time and the real running time. Lastly, the pipeline that prepares data for fine-tuning is also completely separated from the code that runs the chatbot. This separation made debugging more practical, because problems in data preparation, retrieval evaluation, or response generation could be checked in the relevant part of the system instead of being hidden inside one large application.
+
+The architecture can also be understood as a closed research workflow. First, the data pipeline builds the cleaned corpus. Then, the retrieval benchmark is used to test how well that corpus supports user queries. After that, the QA pipeline uses retrieval results to create training and evaluation data. From the trained, adapted, or API-based the chat box will generate answer. With inspect-able files and artifacts, the project can be treated as a reproducible rather than just a demo.
+
+The retrieval-augmented generation workflow begins after the backend receives the user query. The backend passes the query to the Retrieval Engine, which searches the local Qdrant vector database and combines dense candidates with BM25 lexical candidates. In the updated runtime, these candidates are reranked with \texttt{BAAI/bge-reranker-v2-m3} before document diversity is applied and the final context is built. During the inference phase, the backend sends the prompt to the local Qwen2.5 serving endpoint; the model is served through the exported GGUF/local model path produced from the Unsloth QLoRA workflow. Because of this setup, the model has to write the answer using the retrieved medical text. It cannot just use the old memory from its first training phase.
+
+Before showing any final text to the user, a safety and self-checking step must run. This extra step works like a simple filter to block dangerous or useless information from going out. At this point, the system checks the generated words to fix common errors. These errors include answers that lack real evidence, sentences that repeat too much, or medical advice that has no clear proof. If the response does not meet the required quality conditions, a fallback message will be produced instead of returning a unsafe answer. Finally, the approved or fallback response will be displayed to the UI.
+
+% -----------------------------------------------------------------------------
+% Chapter 4: Implementation and Results
+% -----------------------------------------------------------------------------
+\chapter{Implementation and Results}
+
+\section{Technical Implementation}
+
+This section describes how the system was implemented as a complete pipeline, starting from the original web crawl and ending with a fine-tuned Vietnamese maternal-health assistant. In practice, the project was not just about language model. It was combination of rerunable stages, where stages used files or stored artifacts from previous stages. The pipeline begins with crawling data from web, then cleans and filters the extracted text, splits the remaining corpus into  chunks, embeds those chunks and stores them in Qdrant, builds a retrieval benchmark, generates question-answer pairs, and finally adapts the base model through parameter-efficient fine-tuning.
+
+Saving the result of each stage as a real file or stored artifact can improve implement process, rather than letting the whole pipeline run as a temporary process in memory. The system easier to debug because I could open the intermediate outputs and check where a problem first appeared. In this project, the crawler saves the extracted text with its metadata, and the preprocessing stage writes chunk-level artifacts for inspection and reuse. The updated local web application then uses the stricter final RAG corpus for ingestion. Qdrant acts as the vector store for these embedded text chunks \cite{qdrant2024}. Every stage of the project—from building the benchmark queries to splitting the QA data into training and validation sets—dumps its output directly to the disk. Saving intermediate files like this was vital for debugging. It allows the system state to be checked after every cleaning pass, letting me see exactly how changing a code setting affects the final result. Most importantly, having these files makes the entire process reproducible; if a bug appears, the whole pipeline can be re-run on the exact same data to trace the error.
+
+Safety rules are hardcoded into the chatbot workflow. A Vietnamese response is only sent to the user if it stays strictly within maternal-health boundaries and passes the internal checks. If the model starts hallucinating, looping the same words, or giving dangerous advice, the backend code kills that output immediately. In healthcare, a safe "I don't know" is significantly better than a confident but wrong AI answer.
+
+In short, the system runs on a four-part pipeline. The first two stages handle the messy web scraping and text cleaning to build the search database. The QA construction stage then derives data to train the model, teaching it to answer within the medical domain. Finally, the FastAPI backend brings it all together. It handles the user sessions, session history, and RAG retrieval, all while keeping the runtime configuration flexible enough to adapt to different environments.
+
+\subsection{Main Technical Components}
+
+The technical stack was chosen to match the way the system actually moves from data collection to model deployment, rather than as a separate list of tools. Raw documents are first collected from the selected web sources, then passed through the preprocessing scripts where noisy pages are cleaned, filtered, deduplicated, and converted into a form suitable for retrieval. The cleaned chunks are embedded and stored in Qdrant, after which the retrieval benchmark is used to check whether the indexed corpus can return the expected supporting documents. Supervised QA data constructed using that corpus, and after fine-tuning, the trained adapter is loaded into the web application so that the assistant can respond to user questions.
+
+Each stages in the project have own requirements and library using:
+
+\begin{itemize}
+    \item \textbf{Data collection and parsing:} \texttt{requests} \cite{reitz2024requests}, \texttt{beautifulsoup4} \cite{richardson2024beautifulsoup}, \texttt{trafilatura} \cite{barbaresi2021trafilatura}, and \texttt{ftfy} \cite{speer2019ftfy} are tools for download web pages, extract the main article text, and fix common encoding problems that appeared in the Vietnamese crawled text.
+
+    \item \textbf{Corpus processing and QA construction:} Continuous parts of process data included text normalization, boilerplate removal, document filtering, sentence-aware chunking, duplicate removal, benchmark generation, and QA pair creation. These steps help checking out put to ensure it is ready for index or training .
+
+    \item \textbf{Retrieval, hybrid search, and reranking:} \texttt{sentence-transformers} \cite{reimers2019sentence} and \texttt{qdrant-client} are used to create dense embeddings, store the vectors, and query the indexed chunks for both evaluation and inference. The retrieval setup supports hybrid search, where lexical BM25 signals are used together with vector similarity, and the updated web application enables a BGE cross-encoder reranker through \texttt{BAAI/bge-reranker-v2-m3}.
+
+    \item \textbf{Language model adaptation:} \texttt{transformers} \cite{wolf2020transformers}, \texttt{peft}, \texttt{torch} \cite{paszke2019pytorch}, and Unsloth provide the main training and inference components such as parameter-efficient fine-tuning, 4-bit adapter loading, GGUF export, and response generation from the adapted Qwen2.5 model.
+
+    \item \textbf{Web framework:} \texttt{FastAPI} \cite{ramirez2024fastapi} and \texttt{uvicorn} \cite{christie2024uvicorn} expose the backend API, while the frontend is implemented as a React/Vite application. This turns the assistant into an interactive web application instead of leaving the model as an offline experiment.
+
+    \item \textbf{Data handling and reporting:} JSONL files and manifest reports are used throughout the pipeline to store intermediate outputs, record corpus statistics, and help each run able to review, inspect and reproduce.
+\end{itemize}
+
+From beginning to preprocessing step, the pipeline did not keep all of the crawled material. It began with 2,044 raw text files, but many passages were removed or excluded because they were duplicated, too noisy, weakly related to maternity, or not useful for retrieval. The intermediate chunk file contains 3,280 chunks, while the final local RAG file used by the application contains 2,077 chunks. The project still contains retrieval benchmark artifacts, including a 150-query benchmark file and a smaller 20-query smoke-test file. The final model-quality evaluation, however, uses the 125-row LoRA validation file to compare the base Qwen model and the LoRA-adapted model, rather than reporting the older small BM25-RAG smoke test.
+
+\begin{table}[H]
+\centering
+\caption{Implementation artifacts and measured outputs}
+\label{tab:impl_outputs}
+\begin{tabular}{p{5.2cm} p{3.2cm} p{5.4cm}}
+\toprule
+\textbf{Artifact} & \textbf{Size / Count} & \textbf{Role} \\
+\midrule
+Raw crawl text files & 2,044 & Extracted source texts before final filtering \\
+Intermediate chunks & 3,280 & Output of the first chunking pass before the final RAG sweep \\
+Final RAG chunks & 2,077 & Retrieval units ingested from the final RAG corpus \\
+Final RAG sources & 590 URLs / 583 text files & Unique source coverage after the stricter final cleaning pass \\
+Retrieval benchmark sets & 150 + 20 & Main retrieval benchmark and small smoke-test benchmark kept in the project; not used for the final model-quality evaluation \\
+LoRA QA split & 991 / 125 & Training and validation sets used for LoRA fine-tuning and adapter monitoring \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For manageable deployment, the runtime settings are kept completely separate from the main Python code. This setup makes the system flexible because the running mode can change without editing any code files. Environment variables control the local model endpoint, mock mode, Qdrant connection, retrieval settings, guard settings, and generation limits. In the updated version, the application is configured for local execution: the FastAPI backend calls a local model-serving endpoint, Qdrant is also reached locally, and the model path points either to the selected base model family or to the exported local adapter/GGUF artifact. This makes testing possible in the same local runtime used by the final demonstration.
+
+\subsection{Pipeline from Crawling to Fine-Tuning}
+
+The implementation pipeline starts with the web crawling and ends with using LoRA Adapter for web services. Rather than treating these steps separately, the project combine them into a reproducible sequence of artifacts that the crawler gathers raw pages from maternity-related sources and saves them with metadata such as the URL, page title, source name, and crawl timestamp. These raw crawl outputs is the base for the rest of process, so every later file, index, benchmark, and training split can be traced back to the same starting data.
+
+The preprocessing stage is implemented as a dedicated cleaning module, where most of the noisy web content is removed before the corpus is allowed into retrieval or training. The script functionally cleans leftover HTML fragments, normalizes whitespace, fixes mojibake when it appears, filters boilerplate lines, removes non-maternity and hub-style pages, splits the remaining text into sentence-aware chunks, and removes exact as well as near-duplicate documents. In the updated data folder, the crawl contains 2,044 raw text files. The first cleaned chunk dataset contains 3,280 chunks from 824 unique source URLs. After an additional final cleaning pass for the local web application, the deployed RAG artifact contains 2,077 chunks from 590 unique URLs. This final corpus is smaller, but it is the one actually used by the web application for retrieval.
+
+For the embedding step, I used the \texttt{BAAI/bge-m3} model \cite{chen2024bgem3}. The model was used to create dense embeddings for all chunks, and I uploaded these vectors into the Qdrant vector store. I did not only store the vectors. I also kept metadata in the payload of each chunk, such as information that links the chunk back to its original document. This was useful when I tested the system. When retrieval failed, I could compare the returned chunk with the raw document content instead of only guessing that the model made a mistake.
+
+After the Qdrant index was completed, I built a retrieval benchmark from curated maternity-domain queries. In the updated project files, the main retrieval benchmark contains 150 queries, and a smaller 20-query benchmark is kept for quick smoke testing. Each query is matched with its ground-truth source link. Since these queries came from the same domain corpus used by the assistant, the benchmark results are more practical for this project. They show how reliable the retrieval step is likely to be for real users, not only for a general test set.
+
+For the QA dataset, I kept the supervised split used for the model-adaptation experiment. After cleaning the QA seed pool, the updated LoRA fine-tuning data contains 991 training samples and 125 validation samples. These splits provide the data used for model adaptation and for monitoring whether the adapter remains stable during training. The later reduction to 2,077 final RAG chunks affects the local retrieval corpus, while the LoRA fine-tuning stage uses this updated QA split.
+
+The fine-tuning stage uses parameter-efficient adaptation instead of full model retraining, which makes the experiment more practical for the available hardware. Adapter is train using cleaned QA data then apply to the base model, and the resulting adapter is attached back to the serving model for inference. The updated final model path uses \texttt{unsloth/Qwen2.5-7B-Instruct-bnb-4bit}, an Unsloth 4-bit version of \texttt{Qwen2.5-7B-Instruct} \cite{qwen2024qwen25}. This is the base model detected from the adapter configuration in the evaluation notebook and is also the model family used by the project deployment path.
+
+Most important outcome of the project is this staged pipeline. Its allows each stage writes explicit outputs rather than depending on temporary state. When the raw data, scripts, and configuration remain unchanged, the same manifests, corpus sizes, retrieval benchmark, and QA splits can be regenerated from scratch.
+
+\subsection{Fine-Tuning Implementation Details}
+\label{sec:fine_tuning_implementation}
+
+To adapt the 7B-parameter instruction model under the memory constraints of a local GPU environment, I implemented Quantized Low-Rank Adaptation (QLoRA) \cite{dettmers2023qlora} through Unsloth. This method can bypassed the memory limit cases of full fine-tuning by keeping the base model in 4-bit form and fine-tuning only the low-rank adapter weights. As the base model, I selected \texttt{unsloth/Qwen2.5-7B-Instruct-bnb-4bit}, which is the Unsloth 4-bit variant of \textit{Qwen2.5-7B-Instruct} \cite{qwen2024qwen25}, for multi-language capabilities and ideal ability in learning domain-specific like maternity while still being practical for local running.
+
+\subsubsection*{Data Formatting and Sequence Masking}
+
+Raw QA dataset need to be turned in to specify format that the model can learn efficiently before training. Each training sample has main parts: a system prompt, a user question, and the expected answer. System prompt is used to let the model know the situation to be a medical assistant who need to follow safe rules, question and expected answer is data in the the Question and Answer chunks in dataset. After processed, this format was applied to 991 training samples and 125 validation samples. Unified structure are used for all sample because the model would receive same chat style during deployment. Without this formatting step, training and real chat can be mismatch.
+
+Sequence masking is another concern. After formatting, every sample was tokenized with a maximum length of 2048 tokens, matching the Unsloth Qwen2.5 training script. During training, the prompt tokens and padding tokens were assigned the label value to be ignored by the loss function. This setting help the model save training signal from copying the instruction or padding area. Instead, the training process can completely focus on the answer part, which is the most important information for Vietnamese maternity response.
+
+\subsubsection*{Quantization and LoRA Configuration}
+
+The base model has 7 billion parameters, so it is not practical to load it in normal precision on the local deployment machine. For memory saving, the Unsloth \texttt{bnb-4bit} checkpoint uses 4-bit NormalFloat (NF4) quantization together with double quantization. The computation type was set to \textit{bfloat16} or the closest supported mixed-precision mode to help keep the forward pass stable while saving memory compared to full precision loading.
+
+After the model was loaded in quantized form, LoRA \cite{hu2022lora} adapters were attached through Unsloth so the original weights were kept frozen and only the adapter parameters were trained. I set the LoRA rank ($r$) to 16 and the scaling factor ($\alpha$) to 32. This method is cheaper than full fine-tuning but still gave the adapter enough room to learn new Vietnamese maternal-health style. QA dataset was not very large, but the current Unsloth training script keeps LoRA dropout at 0 for efficiency and compatibility with the optimized QLoRA path. The LoRA modules were attached to the main attention projection layers, including \textit{q\_proj}, \textit{k\_proj}, \textit{v\_proj}, and \textit{o\_proj}, as well as the feed-forward projection layers \textit{gate\_proj}, \textit{up\_proj}, and \textit{down\_proj}. I also enabled Unsloth gradient checkpointing, which can help reduce VRAM usage during backpropagation but costs more time.
+
+\subsubsection*{Optimization and Training Dynamics}
+
+The current Unsloth training script uses the \texttt{adamw\_8bit} optimizer, a learning rate of $1 \times 10^{-4}$, weight decay of 0.01, and a linear learning-rate schedule. Before the main schedule started, the script used 10 warmup steps, which is around a small warmup stage for the 991-sample training split with the configured effective batch size.
+
+The training script is configured with per-device batch size 1 and gradient accumulation. In the provided DDP setting, \texttt{GRAD\_ACCUM} is 4 when two devices are available, giving an effective global batch of 8 on the Kaggle T4x2 training path; when only one process is used, the script raises accumulation to 8. Mixed precision is selected through Unsloth depending on whether bfloat16 is supported.
+
+\subsubsection*{Convergence and Evaluation}
+
+The current Unsloth fine-tuning script is configured for 2 epochs over the 991 training samples and 125 validation samples. The validation split is used to check whether the adapter is learning a useful answer style instead of simply memorizing the small QA dataset. In the final report, the detailed model-quality numbers are taken from the uploaded evaluation notebook, which compares the base Qwen2.5 7B model with the trained LoRA adapter through generated answers, ROUGE, BLEU, token-overlap metrics, output length, and latency.
+
+But, metrics only tell half the story. A low training score does not automatically make the assistant safe or smart in a medical setting. System behavior, including how it retrieves evidence, whether it triggers safety handling, and how the answers look to a human reviewer, matters much more. Once the LoRA adapter was ready, the lightweight weights were exported for local serving, including a GGUF deployment path for the local llama-server based RAG web application.
+
+\subsection{Hardware and Runtime Context}
+
+Initial development started on a local Windows machine, which was useful for writing scripts, checking preprocessing outputs, and debugging the web application. In the updated version, the final runtime is local rather than cloud-notebook-based. The backend, Qdrant vector store, embedding/reranking components, safety guard, and model endpoint are all configured to run on the local machine. This design is closer to the final demonstration environment because the chatbot can be started from the local project files without depending on a cloud notebook session.
+
+The local approach also makes the system easier to reproduce during testing. The application can run in mock mode when needed, but the submitted backend configuration uses the real local model endpoint. Retrieval is also local through the Qdrant service, and the final web application enables hybrid retrieval plus BGE reranking through runtime configuration.
+
+\subsection{Model Selection and Serving Strategy}
+
+The serving layer treats the inference path as a plug-and-play component. In the updated project, the backend sends chat-completion requests to a local llama-server compatible endpoint, typically serving the exported GGUF/local model artifact produced from the Unsloth QLoRA workflow. The endpoint is API-compatible, so the web interface and retrieval logic remain untouched even when the underlying generation method is swapped out.
+
+Safety is built in as an extra rulebook on top of the model. The bot is hard-coded to ignore non-maternal health topics, and high-risk symptoms trigger medical-consultation guidance. Raw AI output is too unreliable for health support without safeguards. The current evaluation notebook therefore isolates the language-model component by comparing the base \texttt{Qwen/Qwen2.5-7B-Instruct} model with the same model using the trained maternity LoRA adapter. The RAG pipeline is kept as part of the web application and should be evaluated separately with retrieval-specific metrics.
+
+\subsection{Additional User-Facing Features}
+
+A stripped-down web interface was built for demo purposes. It handles the basics: login, sessions, and chat history. It is not trying to be a commercial product. The real goal was visibility. During research, I needed to see exactly how the system reacts under the hood. 
+
+The screen displays backend status, the active mode, and any errors. This was a massive help for validation. If the assistant generated an answer, I could trace the conversation state and see how the retrieval pipeline fed into the workspace.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.4\linewidth]{history.png}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{login.png}
+\end{figure}
+
+
+
+\subsection{Evaluation Notebook Configuration}
+
+The final evaluation is centered on the model-quality evaluation notebook. The notebook uses the prepared validation dataset and the trained maternity LoRA adapter as its two main inputs. The validation dataset contains 125 usable test samples with zero JSONL parsing errors.
+
+The notebook compares two model configurations under the same prompt and decoding setup. The first configuration is the base \texttt{Qwen2.5-7B-Instruct} model. The second configuration attaches the trained maternity LoRA adapter to the same base model using \texttt{peft}. Both are loaded in 4-bit form through \texttt{transformers}, \texttt{bitsandbytes}, and \texttt{peft} so the evaluation can run on Kaggle's Tesla T4 GPU environment.
+
+Unlike the earlier quick notebook, this final notebook does not evaluate RAG retrieval. Its purpose is narrower and clearer: measuring whether the LoRA adapter improves answer quality against the reference validation answers. The notebook reports ROUGE precision/recall/F1, BLEU, token overlap scores, output length, generation latency, and a win/loss comparison between the base model and the LoRA model.
+
+\subsection{Implementation Summary}
+
+This project is not a one-off experiment. It is a connected pipeline. Everything—from scraping and cleaning to Qdrant indexing, benchmark testing, and fine-tuning—is staged. Each part dumps its output to the disk as an artifact. 
+
+This design choice makes the project fully reproducible. You can start from the original crawl, inspect every intermediate result, and eventually arrive at the final adapter weights. These artifacts are not just descriptive; they are measurable proof points for the later evaluations.
+
+\section{User Interface Application}
+
+The interface is intentionally simple. It serves the demonstration, not the features of a polished commercial app. The chat workspace lets users talk to the bot while keeping the focus on the RAG pipeline. App state is constantly on display: active thread, backend status, and current mode. 
+
+In short, the UI bridges the backend code to the interactive session. The login page, chat workspace, and history panel create a clear flow for the thesis defense. When the system works, the answers show up naturally. When the safety logic catches something risky, the warning appears instantly. It makes the system behavior transparent and easy to verify.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{chat.png}
+\end{figure}
+
+
+
+\section{Results}
+
+\subsection{Corpus Collection and Preprocessing Results}
+
+The preprocessing and final RAG preparation stages produced the corpus used by the current web application. The project began with 2,044 raw text files. After cleaning, deduplication, and maternity-domain filtering, the intermediate RAG artifact contained 3,280 chunks. The stricter final RAG artifact used in the current pipeline is the final RAG corpus, containing 2,077 chunks from 590 unique URLs and 583 source text files. This final file is smaller than the intermediate corpus because advertisement-like text, private case details, unrelated medical topics, and weak passages were removed or generalized during the final sweep.
+
+The validation dataset used by the model-quality notebook contains 125 validation rows with zero parsing errors. The training dataset contains 991 samples. The final model-quality notebook used all 125 validation samples, not only a small smoke-test subset.
+
+\begin{table}[H]
+\centering
+\caption{Data artifacts used in the final project}
+\label{tab:notebook_loaded_data}
+\begin{tabular}{p{5.0cm} p{3.0cm} p{6.0cm}}
+\toprule
+\textbf{Data artifact} & \textbf{Count} & \textbf{Note} \\
+\midrule
+Final RAG chunks & 2,077 & Used by the local web application and Qdrant index \\
+Training samples & 991 & Used for QLoRA adaptation \\
+Validation/test samples & 125 & Used by the final model-quality evaluation notebook \\
+Validation parse errors & 0 & Structured validation dataset loaded successfully \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model-Quality Evaluation Results}
+
+The final evaluation compares the base \texttt{Qwen2.5-7B-Instruct} model against the same model with the trained LoRA adapter attached. Both configurations were evaluated on the 125 validation questions. The generation setup used deterministic decoding with \texttt{MAX\_NEW\_TOKENS=256} and sampling disabled, so differences are mainly caused by the model weights rather than random decoding.
+
+\begin{table}[H]
+\centering
+\caption{Model-quality summary on 125 validation samples}
+\label{tab:model_quality_summary}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\textbf{Model} & \textbf{R1-R} & \textbf{R1-F1} & \textbf{R2-R} & \textbf{R2-F1} & \textbf{RL-R} & \textbf{RL-F1} & \textbf{BLEU} & \textbf{Tok-F1} \\
+\midrule
+Base model & 0.875 & 0.458 & 0.419 & 0.214 & 0.532 & 0.273 & 3.531 & 0.262 \\
+LoRA-adapted model & 0.576 & 0.638 & 0.270 & 0.301 & 0.342 & 0.380 & 9.139 & 0.393 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{Evaluate_baselora.png}
+    \caption{Automatic metric comparison between the base model and the LoRA-adapted model}
+    \label{fig:evaluate_baselora}
+\end{figure}
+
+Figure~\ref{fig:evaluate_baselora} visualizes the same model-quality comparison reported in Table~\ref{tab:model_quality_summary}. The LoRA-adapted model improves the main F1-based metrics. ROUGE-1 F1 increases from 0.457936 to 0.638498, ROUGE-2 F1 increases from 0.213977 to 0.301186, and ROUGE-L F1 increases from 0.272607 to 0.380482. BLEU also increases from 3.531274 to 9.138915. These results indicate that the adapted model follows the validation reference answers more closely than the base model.
+
+The figure should be read together with the table because BLEU is plotted on its original scale, while ROUGE-F1 and token-F1 are values between 0 and 1. Therefore, the BLEU bar visually dominates the chart, but the important interpretation is not only the bar height. The consistent improvement across ROUGE-F1, BLEU, and token-F1 shows that LoRA changes the answer style toward the curated maternity QA references.
+
+An important detail is that the base model has higher ROUGE recall, especially ROUGE-1 recall. This does not necessarily mean the base model is better. The base model generated much longer answers, so it had more chances to overlap with reference words. In contrast, the LoRA model produced shorter, more focused answers and therefore achieved higher precision-sensitive F1 scores and BLEU.
+
+\begin{table}[H]
+\centering
+\caption{Generation length and latency comparison}
+\label{tab:model_latency_length}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Model} & \textbf{Average generated tokens} & \textbf{Average generation time (s)} & \textbf{Win count by R1-F1} \\
+\midrule
+Base model & 172.872 & 21.734285 & 15 \\
+LoRA-adapted model & 45.488 & 8.832751 & 110 \\
+Tie & -- & -- & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\linewidth]{evaluate_Rouge.png}
+    \caption{Win/loss comparison by ROUGE-1 F1 on the validation set}
+    \label{fig:evaluate_rouge_winloss}
+\end{figure}
+
+Figure~\ref{fig:evaluate_rouge_winloss} further supports the improvement. The LoRA model achieved higher ROUGE-1 F1 than the base model on 110 out of 125 validation samples, while the base model performed better on 15 samples and no samples were tied. This means the improvement is not caused by only a few strong examples; it appears across most of the validation set. The mean ROUGE-1 F1 gain of the LoRA model over the base model was 0.180562. The LoRA model was also faster on average because its outputs were shorter and closer to the reference answer style.
+
+\subsection{System and Interface Results}
+
+Wiring everything together into a web application proved that the pipeline functions end-to-end. The login, chat, and API endpoints interconnect as intended, and the interface makes the assistant easier to test than an offline notebook alone. The evaluation notebook complements this by producing concrete outputs such as per-sample predictions, per-sample metric details, model-level metric summaries, topic-level summaries, thesis-ready summary tables, and win/loss comparison files. These files make the results reproducible and separate the latest model-quality evaluation path from older smoke-test experiments that are no longer reported here.
+
+
+
+\chapter{Discussion and Evaluation}
+\label{ch:discussion_evaluation}
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+The final evaluation section follows the model-quality evaluation notebook prepared for the thesis experiment. This notebook replaces the older small BM25-RAG smoke test. The new evaluation is more appropriate for the current thesis question because it directly measures whether the LoRA adapter improves the answer quality of the Qwen2.5 7B model on the validation set.
+
+\subsection{Evaluation Methodology and Setup}
+
+The notebook loads the prepared 125-row validation dataset. Each row contains a Vietnamese maternity question and a reference answer. The notebook then runs two systems over the same questions: the base model, which is the original \texttt{Qwen2.5-7B-Instruct} configuration, and the LoRA-adapted model, which attaches the trained maternity adapter.
+
+Both models use the same system prompt, deterministic decoding, and maximum generation length. This keeps the comparison fair: the only intended difference is whether the maternity LoRA adapter is attached. The evaluation ran on Kaggle with a Tesla T4 GPU. The notebook detected 125 usable validation samples and zero JSONL parsing errors.
+
+\subsection{Metrics Used in the Notebook}
+
+The notebook reports ROUGE-1, ROUGE-2, and ROUGE-L precision, recall, and F1. It also reports BLEU, token overlap precision/recall/F1, generated answer length, number of generated tokens, and average generation latency. In this section, the most important scores are the F1 values because they balance precision and recall. Recall alone can be misleading when one model generates much longer answers.
+
+This notebook does not evaluate retrieval Recall@K or MRR@K. Those metrics belong to retrieval benchmarking, while this experiment is a model-generation comparison on the validation QA file. Retrieval remains important in the web application, but it is not part of this particular model-quality notebook.
+
+\subsection{Evaluation Results}
+
+The LoRA model clearly outperformed the base model on the main overlap metrics. ROUGE-1 F1 improved from 0.457936 to 0.638498, ROUGE-2 F1 improved from 0.213977 to 0.301186, and ROUGE-L F1 improved from 0.272607 to 0.380482. BLEU improved from 3.531274 to 9.138915, while token-F1 improved from 0.261807 to 0.392570.
+
+The base model showed higher ROUGE recall, with ROUGE-1 recall of 0.875391 compared with 0.576155 for the LoRA model. This happens because the base model generated much longer answers. Its average generated length was 172.872 tokens, while the LoRA model generated 45.488 tokens on average. The longer base answers cover more words from the reference, but they are less concise and less aligned with the expected answer format. This explains why the LoRA model has lower recall but higher F1 and BLEU.
+
+The win/loss result is also favorable. The LoRA model achieved a higher ROUGE-1 F1 score on 110 of 125 validation samples, while the base model was better on 15 samples and no samples were tied. The average ROUGE-1 F1 improvement was 0.180562. The LoRA model was also faster, with average generation time decreasing from 21.734285 seconds to 8.832751 seconds per sample.
+
+\section{Discussion}
+\label{sec:discussion}
+
+These results indicate that the LoRA fine-tuning process successfully adapted the base Qwen2.5 model toward the Vietnamese maternity QA style used in the project dataset. The improvement is visible not only in ROUGE-F1 but also in BLEU and token-F1, which suggests that the adapted model produces answers closer to the curated reference answers.
+
+The results also show a useful behavior change. The base model tends to produce long and broad answers, which increases recall but lowers precision and latency. The LoRA model produces shorter, more focused answers, closer to the validation references. For a chatbot, this is desirable because users usually need direct guidance rather than long generic medical explanations.
+
+However, these automatic metrics should not be overinterpreted. A high ROUGE or BLEU score does not guarantee clinical correctness. The evaluation proves that the LoRA adapter improves alignment with the curated validation answers, but it does not prove that every answer is medically complete or safe for real-world clinical use.
+
+\section{Limitations}
+\label{sec:limitations}
+
+The first limitation is that the evaluation is reference-overlap based. ROUGE, BLEU, and token overlap reward similarity to the validation answers, but they cannot fully judge medical accuracy, completeness, or appropriateness for individual users. Medical expert review is still required before the assistant can be considered for real healthcare deployment.
+
+The second limitation is that the model-quality notebook evaluates generation without RAG. This is intentional because the goal is to isolate the effect of LoRA fine-tuning. The full web application still uses a richer RAG pipeline with Qdrant, dense retrieval, BM25, and BGE reranking, but those retrieval components should be evaluated separately using retrieval-specific benchmarks.
+
+The third limitation is the dataset size. The validation set contains 125 examples, which is enough for a thesis-level model comparison but still small for medical-domain generalization. The results should therefore be interpreted as evidence that the adapter improves behavior on the project validation set, not as a complete clinical benchmark.
+
+Finally, the evaluation uses one deterministic decoding setup. Different decoding settings, prompt wording, or max-token limits could change the measured scores. Future experiments should test whether the improvement remains stable under multiple inference settings.
+
+\chapter{Conclusion}
+\label{ch:conclusion}
+
+\section{Conclusion}
+
+This project created a Vietnamese maternity-information chatbot by combining data preprocessing, RAG corpus construction, LoRA model adaptation, and a web interface. The implementation uses a Qwen2.5 7B instruction model family, adapts it with a maternity-domain LoRA adapter, exports a local GGUF serving path, and connects the model to a FastAPI-based web application with Qdrant-backed retrieval. The final RAG corpus used by the current application contains 2,077 chunks, while the LoRA split contains 991 training samples and 125 validation samples.
+
+The final model-quality evaluation was aligned with the prepared evaluation notebook rather than the older quick smoke test. The notebook compared the base \texttt{Qwen2.5-7B-Instruct} model against the same model with the trained LoRA adapter on all 125 validation samples. The LoRA model improved ROUGE-1 F1 from 0.457936 to 0.638498, ROUGE-2 F1 from 0.213977 to 0.301186, ROUGE-L F1 from 0.272607 to 0.380482, BLEU from 3.531274 to 9.138915, and token-F1 from 0.261807 to 0.392570. It also won against the base model on 110 of 125 samples according to ROUGE-1 F1.
+
+These results show that the LoRA adapter improves the model's alignment with the curated Vietnamese maternity validation answers. At the same time, the assistant should still be treated as a research prototype. The automatic metrics measure answer similarity, not clinical correctness, and the full RAG web application still requires separate retrieval evaluation and expert-centered safety review before any real healthcare deployment.
+
+\section{Future Work}
+\label{sec:future_work}
+
+Although the project productivity is ensured, it is still a research process and contains several limitations.
+
+\subsection{Dynamic Corpus Management}
+The system currently uses a fixed dataset but the medical guidance can changes day by day. So the first improvement is to create a module allow update data on time, but data quality can be a concern.
+
+\subsection{Granular Retrieval Diagnostics}
+The final model-quality notebook focuses on generation quality and therefore does not report retrieval Recall@K or MRR@K. Future work should run a dedicated retrieval benchmark alongside the generation notebook. The project already supports BM25, dense BGE-M3 retrieval, hybrid score fusion, and BGE reranking in the web application, so a complete retrieval experiment should compare these modes on the same labeled query set.
+
+\subsection{Clinical Safety and Quality Assurance}
+The safety rules right now are just basic rules, which is good for research project but not enough for real-work problem. Future development needs to improve "confidence checks." check system which can verify how the systems sure about the answer, then produce suitable answer. It can also provide clinical contact for emergency purpose.
+
+\subsection{Expert-Centric Evaluation}
+Automatic scores and LLM generator now just a mechanic system, it cannot replace doctor role. Review from human is necessary to check the answer both in accuracy and format . Being clarified by medical expert is more legit than automatic ROUGE or rule-based scores. The expert feedback and review is the best way to improve's "medical judgment."
+
+\subsection{Inference and UI Optimization}
+The web application now just simply rely on what user input in short-term, it can be improved to predict user unput as well as support long-term chat. Also, the user interface needs to be more obvious by enable user to click and see exactly where the medical advice comes from, they will trust the assistant much more. Building this transparency is the best way to earn user trust.
+% -----------------------------------------------------------------------------
+% References
+% -----------------------------------------------------------------------------
+\cleardoublepage
+\addcontentsline{toc}{chapter}{Bibliography}
+\bibliographystyle{ieeetr}
+\bibliography{references} 
+
+\end{document}
